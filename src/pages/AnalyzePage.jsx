@@ -29,13 +29,13 @@ function AnalyzePage() {
     
     try {
       // Run categorization (LLM call)
-      const { category, reasoning } = await categorizeMessage(message)
+      const { category, reasoning, isSimulated } = await categorizeMessage(message)
       
       // Calculate urgency (rule-based)
       const urgency = calculateUrgency(message)
       
       // Get recommended action (template-based)
-      const recommendedAction = getRecommendedAction(category)
+      const recommendedAction = getRecommendedAction(category, urgency)
       
       const analysisResult = {
         message,
@@ -43,6 +43,7 @@ function AnalyzePage() {
         urgency,
         recommendedAction,
         reasoning,
+        isSimulated,
         timestamp: new Date().toISOString()
       }
 
@@ -128,7 +129,13 @@ function AnalyzePage() {
         {results && (
           <div className="bg-white rounded-lg shadow-md p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Analysis Results</h2>
-            
+
+            {results.isSimulated && (
+              <div role="status" className="bg-yellow-50 border border-yellow-300 text-yellow-900 rounded-lg p-3 mb-4 text-sm">
+                <strong>Simulated result:</strong> Groq AI was not used. The category and reasoning come from keyword matching.
+              </div>
+            )}
+
             <div className="space-y-4">
               <div>
                 <div className="text-sm font-semibold text-gray-600 mb-1">Category</div>
@@ -156,7 +163,9 @@ function AnalyzePage() {
               </div>
 
               <div>
-                <div className="text-sm font-semibold text-gray-600 mb-1">AI Reasoning</div>
+                <div className="text-sm font-semibold text-gray-600 mb-1">
+                  {results.isSimulated ? 'Simulated Reasoning' : 'AI Reasoning'}
+                </div>
                 <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                   <div className="prose prose-sm max-w-none text-gray-700">
                     <ReactMarkdown>

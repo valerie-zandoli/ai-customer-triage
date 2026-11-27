@@ -3,10 +3,10 @@
  */
 
 const actionTemplates = {
-  "Billing Issue": "Ask user to check billing portal.",
-  "Technical Problem": "Suggest user to restart their browser.",
-  "General Inquiry": "Respond with FAQ link.",
-  "Feature Request": "Ask user to check billing portal.",
+  "Billing Issue": "Route to the billing team to review the customer's account and charges.",
+  "Technical Problem": "Route to technical support. Collect the error details, device or browser, and steps to reproduce.",
+  "General Inquiry": "Answer the question or share the relevant help article.",
+  "Feature Request": "Thank the customer and log the request for the product team.",
   "Unknown": "Review manually."
 }
 
@@ -18,7 +18,11 @@ const actionTemplates = {
  * @returns {string} - Recommended next step
  */
 export function getRecommendedAction(category, urgency) {
-  return actionTemplates[category] || "No recommendation available."
+  const action = actionTemplates[category] || "No recommendation available."
+  // Escalate urgent messages whatever the category, in case the category is wrong
+  return urgency === 'High'
+    ? `Escalate now for immediate follow-up by a support agent. ${action}`
+    : action
 }
 
 /**

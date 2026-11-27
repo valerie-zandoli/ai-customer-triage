@@ -5,54 +5,71 @@ import Groq from 'groq-sdk';
  * Using Groq API for AI-powered categorization
  */
 
-// Initialize Groq client
-const groq = new Groq({
-  apiKey: import.meta.env.VITE_GROQ_API_KEY,
-  dangerouslyAllowBrowser: true // Required for browser-based calls (not recommended for production!)
-});
+// Initialize the Groq client only when a key is configured. The SDK throws if the
+// key is missing, and a throw here would stop the whole app from rendering.
+const apiKey = import.meta.env.VITE_GROQ_API_KEY?.trim();
+const groq = apiKey
+  ? new Groq({
+      apiKey,
+      dangerouslyAllowBrowser: true // Required for browser-based calls (not recommended for production!)
+    })
+  : null;
+
+const CATEGORIES = ["Billing Issue", "Technical Problem", "Feature Request", "General Inquiry"];
+
+const SYSTEM_PROMPT = `You triage customer support messages. Choose exactly one of these categories: ${CATEGORIES.join(', ')}.
+- Billing Issue: charges, payments, refunds, invoices, or subscriptions
+- Technical Problem: something is broken, failing, or unavailable
+- Feature Request: asking for new or changed functionality
+- General Inquiry: questions, feedback, thanks, and anything else
+Reply with only a JSON object: {"category": "<exact category name>", "reasoning": "<one short sentence explaining the choice>"}`;
+
+// Accept only a listed category; anything else is left for manual review
+function parseCategorization(content) {
+  try {
+    const { category, reasoning } = JSON.parse(content);
+    if (CATEGORIES.includes(category)) {
+      return { category, reasoning: String(reasoning || "No reasoning provided.") };
+    }
+  } catch {
+    // Not valid JSON: fall through to "Unknown"
+  }
+  return { category: "Unknown", reasoning: String(content) };
+}
 
 /**
- * Categorize a customer support message using Groq AI
- * 
+ * Categorize a customer support message using Groq AI,
+ * or the keyword-based simulator if Groq can't be used
+ *
  * @param {string} message - The customer support message
- * @returns {Promise<{category: string, reasoning: string}>}
+ * @returns {Promise<{category: string, reasoning: string, isSimulated?: boolean}>}
  */
 export async function categorizeMessage(message) {
+  if (!groq) {
+    return { ...getMockCategorization(message), isSimulated: true };
+  }
+
   try {
     const response = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       messages: [
         {
+          role: "system",
+          content: SYSTEM_PROMPT
+        },
+        {
           role: "user",
-          content: `Categorize this customer support message: ${message}`
+          content: message
         }
       ],
-      temperature: 0.7,
+      temperature: 0, // Keep categories consistent between runs
+      response_format: { type: "json_object" },
     });
 
-    const content = response.choices[0].message.content;
-    
-    const lines = content.split('\n');
-    let category = "Unknown";
-    let reasoning = content;
-    
-    if (content.toLowerCase().includes('billing')) {
-      category = "Billing Issue";
-    } else if (content.toLowerCase().includes('technical') || content.toLowerCase().includes('bug')) {
-      category = "Technical Problem";
-    } else if (content.toLowerCase().includes('feature')) {
-      category = "Feature Request";
-    } else if (content.toLowerCase().includes('inquiry') || content.toLowerCase().includes('question')) {
-      category = "General Inquiry";
-    }
-    
-    return {
-      category,
-      reasoning: content
-    };
+    return parseCategorization(response.choices[0].message.content);
   } catch (error) {
     console.warn('Groq API failed, using mock response:', error.message);
-    return getMockCategorization(message);
+    return { ...getMockCategorization(message), isSimulated: true };
   }
 }
 
