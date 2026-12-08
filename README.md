@@ -110,7 +110,7 @@ The dashboard won't load when I try to access it. I've tried refreshing but it k
 npm test
 ```
 
-Runs 18 unit tests for urgency rules, templates and response parsing with Node's built-in runner.
+Runs 20 unit tests for urgency rules, templates and response parsing with Node's built-in runner.
 
 ## Security Note
 
