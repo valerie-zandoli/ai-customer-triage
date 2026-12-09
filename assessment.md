@@ -6,7 +6,7 @@ Relay AI sells efficiency:  handle more customer volume without hiring more staf
 
 ## 1. Fork, clone, run
 
-Forked `jimenezatmit/l2assessment` to `valerie-zandoli/l2assessment`.  Cloned it and ran it with Vite (the dev server) and a free Groq key.
+Forked Pursuit's assessment starter repository to `valerie-zandoli/ai-customer-triage`.  Cloned it and ran it with Vite (the dev server) and a free Groq key.
 
 ## 2. Testing before the changes
 
